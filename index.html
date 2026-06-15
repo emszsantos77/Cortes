@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Painel de Gestão e Análise de Cortes Comerciais</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2"></script>
+    <style>
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background-color: #f8fafc;
+        }
+        .sidebar-scroll {
+            height: calc(100vh - 4rem);
+            position: sticky;
+            top: 4rem;
+        }
+    </style>
+</head>
+<body class="text-slate-800">
+
+    <header class="bg-slate-950 text-white h-16 px-6 flex items-center justify-between shadow-md sticky top-0 z-50">
+        <div class="flex items-center space-x-3">
+            <span class="text-lg font-black tracking-wider text-indigo-400">📊 BI CORES</span>
+            <span class="text-sm font-semibold border-l border-slate-700 pl-3 text-slate-300">Análise de Quebras & Cortes</span>
+        </div>
+        <div class="text-xs text-slate-400 font-mono bg-slate-900 px-3 py-1.5 rounded-md border border-slate-800">
+            Origem: dados_dashboard.json
+        </div>
+    </header>
+
+    <div class="flex">
+        <aside class="w-72 bg-white border-r border-slate-200 p-5 sidebar-scroll overflow-y-auto shrink-0 shadow-xs">
+            <div class="flex items-center justify-between mb-6 pb-3 border-b border-slate-100">
+                <h2 class="text-xs font-bold text-slate-500 uppercase tracking-widest flex items-center">
+                    <svg class="w-4 h-4 mr-2 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"></path>
+                    </svg>
+                    Painel de Filtros
+                </h2>
+                <button onclick="resetFilters()" class="text-xs text-indigo-600 hover:text-indigo-800 font-bold transition-colors cursor-pointer">Limpar Tudo</button>
+            </div>
+
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">Filtrar por Data</label>
+                    <select id="filtro-data" onchange="updateDashboard()" class="w-full bg-slate-50 border border-slate-300 rounded-lg p-2.5 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white"></select>
+                </div>
+
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">Filtrar por Supervisor</label>
+                    <select id="filtro-supervisor" onchange="updateDashboard()" class="w-full bg-slate-50 border border-slate-300 rounded-lg p-2.5 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white"></select>
+                </div>
+
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">Filtrar por Vendedor</label>
+                    <select id="filtro-vendedor" onchange="updateDashboard()" class="w-full bg-slate-50 border border-slate-300 rounded-lg p-2.5 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white"></select>
+                </div>
+
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">Filtrar por Indústria</label>
+                    <select id="filtro-industria" onchange="updateDashboard()" class="w-full bg-slate-50 border border-slate-300 rounded-lg p-2.5 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white"></select>
+                </div>
+            </div>
+        </aside>
+
+        <main class="flex-1 p-6 space-y-6 overflow-x-hidden">
+            
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                <div class="bg-white p-5 rounded-xl shadow-xs border border-slate-200 flex flex-col justify-between">
+                    <div>
+                        <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">Valor de Pedido Enviado</span>
+                        <h3 id="card-enviado" class="text-2xl font-extrabold text-slate-900 mt-1">R$ 0,00</h3>
+                    </div>
+                    <div class="text-[11px] text-slate-500 mt-2 pt-2 border-t border-slate-100">
+                        Volume Solicitado: <span id="card-enviado-qtd" class="font-bold text-slate-700">0</span> un
+                    </div>
+                </div>
+
+                <div class="bg-white p-5 rounded-xl shadow-xs border border-slate-200 flex flex-col justify-between">
+                    <div>
+                        <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">Valor Faturado Real</span>
+                        <h3 id="card-faturado" class="text-2xl font-extrabold text-emerald-600 mt-1">R$ 0,00</h3>
+                    </div>
+                    <div class="text-[11px] text-emerald-600 mt-2 pt-2 border-t border-slate-100 font-medium">
+                        Taxa de Atendimento: <span id="card-faturado-pct" class="font-bold text-emerald-700">0%</span>
+                    </div>
+                </div>
+
+                <div class="bg-white p-5 rounded-xl shadow-xs border border-slate-200 flex flex-col justify-between">
+                    <div>
+                        <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">Impacto Financeiro (Corte)</span>
+                        <h3 id="card-corte" class="text-2xl font-extrabold text-rose-600 mt-1">R$ 0,00</h3>
+                    </div>
+                    <div class="text-[11px] text-rose-600 mt-2 pt-2 border-t border-slate-100 font-medium">
+                        Índice de Perdas: <span id="card-corte-pct" class="font-bold text-rose-700">0%</span>
+                    </div>
+                </div>
+
+                <div class="bg-white p-5 rounded-xl shadow-xs border border-slate-200 flex flex-col justify-between">
+                    <div>
+                        <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">Quantidade Cortada</span>
+                        <h3 id="card-qtd-corte" class="text-2xl font-extrabold text-amber-600 mt-1">0 un</h3>
+                    </div>
+                    <div class="text-[11px] text-slate-500 mt-2 pt-2 border-t border-slate-100">
+                        Volume Faturado: <span id="slate-faturado-qtd" id="card-faturado-qtd" class="font-bold text-slate-700">0 un</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white p-5 rounded-xl shadow-xs border border-slate-200">
+                <div class="mb-4">
+                    <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider">Perda Financeira por Indústria (Corte com % de Representação)</h4>
+                    <p class="text-xs text-slate-400 mt-0.5">Visão verticalizada com o percentual de relevância de cada marca sobre a quebra ativa</p>
+                </div>
+                <div class="w-full overflow-x-auto mt-2">
+                    <div class="relative min-w-[1000px]" style="height: 380px;">
+                        <canvas id="chart-industria"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                <div class="bg-white p-5 rounded-xl shadow-xs border border-slate-200">
+                    <div class="mb-4">
+                        <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider">Top 5 Categorias com Maior Índice de Corte (% da Janela)</h4>
+                    </div>
+                    <div class="relative w-full" style="height: 300px;">
+                        <canvas id="chart-categoria"></canvas>
+                    </div>
+                </div>
+
+                <div class="bg-white p-5 rounded-xl shadow-xs border border-slate-200">
+                    <div class="mb-4">
+                        <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider">Top 5 Vendedores com Maior Índice de Corte (% da Janela)</h4>
+                    </div>
+                    <div class="relative w-full" style="height: 300px;">
+                        <canvas id="chart-vendedor"></canvas>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <script>
+        // Registrar o plugin globalmente para renderizar os textos dentro das barras
+        Chart.register(ChartDataLabels);
+
+        let rawData = [];
+        let chartIndustria = null;
+        let chartCategoria = null;
+        let chartVendedor = null;
+
+        async function carregarDados() {
+            try {
+                const response = await fetch('dados_dashboard.json');
+                if (!response.ok) throw new Error('Não foi possível ler o arquivo dados_dashboard.json');
+                rawData = await response.json();
+                
+                initFilters();
+                updateDashboard();
+            } catch (error) {
+                console.error(error);
+                alert('Erro ao carregar os dados JSON localmente.');
+            }
+        }
+
+        function initFilters() {
+            const extrairUnicos = (campo) => [...new Set(rawData.map(item => item[campo]))].filter(Boolean).sort();
+
+            popularSeletor('filtro-data', extrairUnicos('Data_Str'), 'Todas as Datas');
+            popularSeletor('filtro-supervisor', extrairUnicos('supervisor'), 'Todos os Supervisores');
+            popularSeletor('filtro-vendedor', extrairUnicos('vendedor'), 'Todos os Vendedores');
+            popularSeletor('filtro-industria', extrairUnicos('industria'), 'Todas as Indústrias');
+        }
+
+        function popularSeletor(id, lista, textoPadrao) {
+            const seletor = document.getElementById(id);
+            seletor.innerHTML = `<option value="">${textoPadrao}</option>`;
+            lista.forEach(v => {
+                const opt = document.createElement('option');
+                opt.value = v; opt.textContent = v;
+                seletor.appendChild(opt);
+            });
+        }
+
+        function resetFilters() {
+            ['filtro-data', 'filtro-supervisor', 'filtro-vendedor', 'filtro-industria'].forEach(id => {
+                document.getElementById(id).value = "";
+            });
+            updateDashboard();
+        }
+
+        const convMoeda = (val) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(val);
+        const convNum = (val) => new Intl.NumberFormat('pt-BR').format(val);
+
+        function updateDashboard() {
+            const selData = document.getElementById('filtro-data').value;
+            const selSuper = document.getElementById('filtro-supervisor').value;
+            const selVend = document.getElementById('filtro-vendedor').value;
+            const selInd = document.getElementById('filtro-industria').value;
+
+            let totalEnvV = 0, totalFatV = 0, totalCorV = 0;
+            let totalEnvQ = 0, totalFatQ = 0, totalCorQ = 0;
+
+            const mapIndustria = {};
+            const mapCategoria = {};
+            const mapVendedor = {};
+
+            rawData.forEach(d => {
+                if (selData && d.Data_Str !== selData) return;
+                if (selSuper && d.supervisor !== selSuper) return;
+                if (selVend && d.vendedor !== selVend) return;
+                if (selInd && d.industria !== selInd) return;
+
+                totalEnvV += d.valor_enviado;
+                totalFatV += d.valor_faturado;
+                totalCorV += d.valor_corte;
+                totalEnvQ += d.qtd_enviada;
+                totalFatQ += d.qtd_faturada;
+                totalCorQ += d.qtd_corte;
+
+                if (d.industria) mapIndustria[d.industria] = (mapIndustria[d.industria] || 0) + d.valor_corte;
+                if (d.categoria) mapCategoria[d.categoria] = (mapCategoria[d.categoria] || 0) + d.valor_corte;
+                if (d.vendedor)  mapVendedor[d.vendedor]   = (mapVendedor[d.vendedor]  || 0) + d.valor_corte;
+            });
+
+            document.getElementById('card-enviado').textContent = convMoeda(totalEnvV);
+            document.getElementById('card-enviado-qtd').textContent = convNum(totalEnvQ);
+            document.getElementById('card-faturado').textContent = convMoeda(totalFatV);
+            document.getElementById('card-faturado-pct').textContent = (totalEnvV > 0 ? ((totalFatV / totalEnvV) * 100).toFixed(1) : 0) + '%';
+            document.getElementById('card-corte').textContent = convMoeda(totalCorV);
+            document.getElementById('card-corte-pct').textContent = (totalEnvV > 0 ? ((totalCorV / totalEnvV) * 100).toFixed(1) : 0) + '%';
+            document.getElementById('card-qtd-corte').textContent = convNum(totalCorQ) + ' un';
+
+            const processarTop = (objeto, limite = 999) => Object.keys(objeto)
+                .map(key => ({ label: key, valor: objeto[key] }))
+                .sort((a, b) => b.valor - a.valor)
+                .slice(0, limite);
+
+            // Gerar os dados estruturados obtendo o total acumulado do grupo atual para calcular a porcentagem
+            const dadosInd = processarTop(mapIndustria);
+            const dadosCat = processarTop(mapCategoria, 5);
+            const dadosVend = processarTop(mapVendedor, 5);
+
+            // Renderizar gráficos com cálculo dinâmico de porcentagem interna
+            renderGraficoVertical('chart-industria', dadosInd, 'rgba(244, 63, 94, 0.85)', chartIndustria, inst => chartIndustria = inst);
+            renderGraficoVertical('chart-categoria', dadosCat, 'rgba(99, 102, 241, 0.85)', chartCategoria, inst => chartCategoria = inst);
+            renderGraficoVertical('chart-vendedor', dadosVend, 'rgba(249, 115, 22, 0.85)', chartVendedor, inst => chartVendedor = inst);
+        }
+
+        // Função Única Modificada para Barras Verticais com Rótulos de Porcentagem Acumulada
+        function renderGraficoVertical(idCanvas, dados, corFundo, referenciaGrafico, setReferencia) {
+            if (referenciaGrafico) referenciaGrafico.destroy();
+
+            // Calcular a soma dos valores que constam especificamente NESTE gráfico para saber a proporção exata
+            const somaGraficoAtual = dados.reduce((acc, curr) => acc + (curr.valor > 0 ? curr.valor : 0), 0);
+
+            const ctx = document.getElementById(idCanvas).getContext('2d');
+            const novoGrafico = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: dados.map(item => item.label),
+                    datasets: [{
+                        label: 'Valor de Corte (R$)',
+                        data: dados.map(item => item.valor),
+                        backgroundColor: corFundo,
+                        borderRadius: 5
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { 
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    let v = context.raw;
+                                    let pct = somaGraficoAtual > 0 ? ((v / somaGraficoAtual) * 100).toFixed(1) : 0;
+                                    return ' Corte: ' + convMoeda(v) + ' (' + pct + '%)';
+                                }
+                            }
+                        },
+                        // Configuração nativa do plugin de rótulos internos das colunas
+                        datalabels: {
+                            anchor: 'end',
+                            align: 'top',
+                            offset: -2,
+                            color: '#1e293b', 
+                            font: {
+                                weight: 'bold',
+                                size: 10
+                            },
+                            formatter: function(value) {
+                                if (value <= 0 || somaGraficoAtual === 0) return '';
+                                // Calcula a representação da barra
+                                let percentual = ((value / somaGraficoAtual) * 100).toFixed(1);
+                                return percentual + '%';
+                            }
+                        }
+                    },
+                    scales: { 
+                        y: { 
+                            beginAtZero: true,
+                            grid: { color: '#f1f5f9' }
+                        },
+                        x: {
+                            grid: { display: false },
+                            ticks: {
+                                maxRotation: 35,
+                                minRotation: 35,
+                                font: { size: 10 }
+                            }
+                        }
+                    }
+                }
+            });
+            setReferencia(novoGrafico);
+        }
+
+        window.onload = carregarDados;
+    </script>
+</body>
+</html>
